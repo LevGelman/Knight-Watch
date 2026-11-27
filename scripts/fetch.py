@@ -2,7 +2,7 @@
 import json, time, pathlib, datetime as dt, requests
 
 # Chess.com asks for a descriptive User-Agent. EDIT THIS.
-UA = {"User-Agent": "knight-watch-bot (github.com/YOUR_NAME/knight-watch; contact: you@example.com)"}
+UA = {"User-Agent": "knight-watch-bot (github.com/LevGelman/knight-watch; contact: lev.gelman@gmail.com)"}
 API = "https://api.chess.com/pub/player/"
 DATA = pathlib.Path("data")
 DATA.mkdir(exist_ok=True)
