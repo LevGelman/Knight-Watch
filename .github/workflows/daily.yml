@@ -32,7 +32,10 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Push data to main
         if: steps.snapshot.outputs.changed == 'true'
-        run: git push origin HEAD:refs/heads/main
+        # main may have moved while this run was fetching (e.g. a push during the run).
+        run: |
+          git pull --rebase origin main
+          git push origin HEAD:refs/heads/main
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

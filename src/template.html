@@ -54,7 +54,8 @@ svg{display:block;width:100%;height:34px}
 <script>
 const D = /*DATA*/null;
 const MODES = ["rapid","blitz","bullet","daily"];
-const SOURCES = {"chess.com":"Chess.com","lichess":"Lichess"};
+const STALE_DAYS = 30;
+const SOURCES ={"chess.com":"Chess.com","lichess":"Lichess"};
 const sourceName = u => SOURCES[u.source] || SOURCES["chess.com"];
 const I18N = {
  en:{title:"Knight Watch",sub:"Daily chess.com & lichess surveillance. For science.",board:"Dashboard",player:"Player",lastGame:"Last game",lastPuzzle:"Last puzzle",source:"Source",
@@ -77,7 +78,14 @@ function info(u) {
   const lastGame = Math.max(...MODES.map(m => cur.modes[m]?.d ?? 0)) * 1000;
   const gameAge = lastGame ? days(lastGame) : Infinity;
   const lastPuzzle = Object.keys(u.puzzleDates).filter(date => u.puzzleDates[date] > 0).sort().at(-1);
-  return {u, cur, lastGame, gameAge, lastPuzzle};
+  const lastActive = Math.max(lastGame, lastPuzzle ? Date.parse(lastPuzzle) : 0);
+  return {u, cur, lastGame, gameAge, lastPuzzle, stale: !lastActive || days(lastActive) > STALE_DAYS};
+}
+// A player on both sites: drop the site with no game or puzzle for STALE_DAYS, if the other one is active.
+function hideStaleTwins(xs) {
+  const key = x => x.u.profile.username.toLowerCase();
+  const active = new Set(xs.filter(x => !x.stale).map(key));
+  return xs.filter(x => !x.stale || !active.has(key(x)));
 }
 function spark(vals, T) {
   const v = vals.filter(x => x != null);
@@ -122,7 +130,7 @@ function render() {
   document.title = T.title;
   t.textContent = "♞ " + T.title; s.textContent = T.sub;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lang));
-  const xs = D.users.filter(u => u.history.length).map(info).sort((a, b) => b.lastGame - a.lastGame);
+  const xs = hideStaleTwins(D.users.filter(u => u.history.length).map(info)).sort((a, b) => b.lastGame - a.lastGame);
   if (!xs.length) { app.innerHTML = `<p>${T.empty}</p>`; return; }
   const formatDate = new Intl.DateTimeFormat(lang, {month: "numeric", day: "numeric", timeZone: "UTC"});
   const now = new Date();
