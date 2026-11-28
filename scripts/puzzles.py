@@ -38,19 +38,45 @@ def _save_puzzle_data(username, puzzle_dates):
         datetime.strptime(date_text, "%b %d, %Y").date()
         for date_text in puzzle_dates
     }
-    daily_status = {
-        (today - timedelta(days=days_ago)).isoformat(): int(
-            today - timedelta(days=days_ago) in dates_with_puzzles
-        )
-        for days_ago in range(7, -1, -1)
-    }
-    data = {"username": username, "dates": daily_status}
-
     data_directory = Path(__file__).resolve().parent.parent / "data"
     data_directory.mkdir(parents=True, exist_ok=True)
-    output_path = data_directory / f"{username}_puzzle.json"
+    output_path = _find_puzzle_file(data_directory, username)
+    previous_status = _load_previous_status(output_path)
+
+    # Rolling window: today-7 .. today. Dates older than that fall out.
+    # The HTML only lists the most recent puzzles, so a day already flagged 1
+    # can be missing from it; a recorded 1 is therefore never downgraded.
+    daily_status = {}
+    for days_ago in range(7, -1, -1):
+        day = today - timedelta(days=days_ago)
+        key = day.isoformat()
+        daily_status[key] = int(
+            day in dates_with_puzzles or previous_status.get(key, 0) > 0
+        )
+    data = {"username": username, "dates": daily_status}
+
     output_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return output_path
+
+
+def _find_puzzle_file(data_directory, username):
+    """Reuse the existing file even if its name differs in letter case."""
+    file_name = f"{username}_puzzle.json"
+    for existing in data_directory.glob("*_puzzle.json"):
+        if existing.name.lower() == file_name.lower():
+            return existing
+    return data_directory / file_name
+
+
+def _load_previous_status(path):
+    try:
+        dates = json.loads(path.read_text(encoding="utf-8")).get("dates", {})
+    except (FileNotFoundError, json.JSONDecodeError, AttributeError):
+        return {}
+    return dates if isinstance(dates, dict) else {}
+
+
+
 def _get_puzzle_info(username):
     url = f"https://www.chess.com/member/{username}/stats/puzzles/recent-puzzles"
     options = webdriver.ChromeOptions()
