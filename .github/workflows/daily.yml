@@ -1,6 +1,7 @@
 name: knight-watch
 on:
-  schedule: [{ cron: "0 3 * * *" }]
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 permissions: { contents: write, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }

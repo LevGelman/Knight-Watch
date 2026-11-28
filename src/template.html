@@ -48,17 +48,17 @@ svg{display:block;width:100%;height:34px}
 const D = /*DATA*/null;
 const MODES = ["rapid","blitz","bullet","daily"];
 const I18N = {
- en:{title:"Knight Watch",sub:"Daily chess.com surveillance. For science.",board:"Leaderboard of Shame",player:"Player",last:"Last game",verdict:"Verdict",
+ en:{title:"Knight Watch",sub:"Daily chess.com surveillance. For science.",board:"Dashboard",player:"Player",last:"Last game",verdict:"Verdict",
   modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"today":d+"d ago",wait:"Collecting data (need 2+ days)…",
-  pzMoved:"Puzzle stats last moved",pzNever:"Puzzle stats haven't budged since tracking began",tac:"Tactics peak",rush:"Puzzle Rush best",rec:"W / D / L",empty:"No data yet. Run the workflow.",
+  pzMoved:"Puzzle record change detected",pzNever:"No puzzle record changes recorded",tac:"Tactics peak",rush:"Puzzle Rush best",rec:"W / D / L",empty:"No data yet. Run the workflow.",
   roast:["🔥 On fire","🙂 Still alive","😴 Resting?","💀 Is the board unplugged?","🪦 Rest in pieces"]},
- he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com. למטרות מדעיות.",board:"טבלת הבושה",player:"שחקן",last:"משחק אחרון",verdict:"פסק דין",
+ he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",last:"משחק אחרון",verdict:"פסק דין",
   modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט",daily:"יומי"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
-  pzMoved:"נתוני הפאזלים זזו לאחרונה",pzNever:"נתוני הפאזלים לא זזו מאז תחילת המעקב",tac:"שיא טקטיקה",rush:"שיא Puzzle Rush",rec:"נ / ת / ה",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
+  pzMoved:"זוהה שינוי בשיאי החידות",pzNever:"לא נרשמו שינויים בשיאי החידות",tac:"שיא טקטיקה",rush:"שיא Puzzle Rush",rec:"נ / ת / ה",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
   roast:["🔥 בוער","🙂 עדיין חי","😴 נח?","💀 הלוח מנותק?","🪦 יהי זכרו ברוך"]},
- ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com. Во имя науки.",board:"Доска позора",player:"Игрок",last:"Последняя партия",verdict:"Вердикт",
+ ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com. Во имя науки.",board:"Таблица игроков",player:"Игрок",last:"Последняя партия",verdict:"Вердикт",
   modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
-  pzMoved:"Пазлы последний раз менялись",pzNever:"Пазлы не двигались с начала наблюдения",tac:"Пик тактики",rush:"Рекорд Puzzle Rush",rec:"П / Н / П",empty:"Данных пока нет. Запустите workflow.",
+  pzMoved:"Обнаружено изменение рекордов в задачах",pzNever:"Изменений рекордов в задачах не зафиксировано",tac:"Пик тактики",rush:"Рекорд Puzzle Rush",rec:"П / Н / П",empty:"Данных пока нет. Запустите workflow.",
   roast:["🔥 В огне","🙂 Жив ещё","😴 Отдыхает?","💀 Доска отключена?","🪦 Покойся с миром"]}
 };
 let lang = "en";
