@@ -53,19 +53,19 @@ svg{display:block;width:100%;height:34px}
 <main id="app"></main>
 <script>
 const D = /*DATA*/null;
-const MODES = ["rapid","blitz","bullet","daily"];
+const MODES = ["rapid","blitz","bullet"];
 const STALE_DAYS = 30;
 const SOURCES ={"chess.com":"Chess.com","lichess":"Lichess"};
 const sourceName = u => SOURCES[u.source] || SOURCES["chess.com"];
 const I18N = {
  en:{title:"Knight Watch",sub:"Daily chess.com & lichess surveillance. For science.",board:"Dashboard",player:"Player",lastGame:"Last game",lastPuzzle:"Last puzzle",source:"Source",
-  modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"Today":d+"d ago",wait:"Collecting data (need 2+ days)…",
+  modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet"},ago:d=>d<1?"Today":d+"d ago",wait:"Collecting data (need 2+ days)…",
   puzzle:"Puzzle activity",puzzleDone:"Puzzle recorded",puzzleNone:"No puzzle recorded",puzzleEmpty:"No puzzle data",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow."},
  he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com ו-lichess. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",lastGame:"משחק אחרון",lastPuzzle:"חידה אחרונה",source:"מקור",
-  modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט",daily:"יומי"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
+  modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
   puzzle:"פעילות בחידות",puzzleDone:"נרשמה חידה",puzzleNone:"לא נרשמה חידה",puzzleEmpty:"אין נתוני חידות",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow."},
  ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com и lichess. Во имя науки.",board:"Таблица игроков",player:"Игрок",lastGame:"Последняя партия",lastPuzzle:"Последняя задача",source:"Источник",
-  modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"Сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
+  modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля"},ago:d=>d<1?"Сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
   puzzle:"Активность в задачах",puzzleDone:"Есть запись о задаче",puzzleNone:"Нет записей о задачах",puzzleEmpty:"Нет данных о задачах",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow."}
 };
 let lang = "en";
@@ -130,14 +130,13 @@ function render() {
   document.title = T.title;
   t.textContent = "♞ " + T.title; s.textContent = T.sub;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lang));
-  const xs = hideStaleTwins(D.users.filter(u => u.history.length).map(info)).sort((a, b) => b.lastGame - a.lastGame);
+  const xs = hideStaleTwins(D.users.filter(u => u.history.length).map(info)).sort((a, b) =>
+    a.u.profile.username.toLowerCase().localeCompare(b.u.profile.username.toLowerCase()) || sourceName(a.u).localeCompare(sourceName(b.u)));
   if (!xs.length) { app.innerHTML = `<p>${T.empty}</p>`; return; }
   const formatDate = new Intl.DateTimeFormat(lang, {month: "numeric", day: "numeric", timeZone: "UTC"});
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const byName = [...xs].sort((a, b) =>
-    a.u.profile.username.toLowerCase().localeCompare(b.u.profile.username.toLowerCase()) || sourceName(a.u).localeCompare(sourceName(b.u)));
-  const rows = byName.map(x => {
+  const rows = xs.map(x => {
     const puzzleDate = x.lastPuzzle ? new Date(x.lastPuzzle) : null;
     const puzzle = puzzleDate
       ? `<time datetime="${x.lastPuzzle}" title="${formatDate.format(puzzleDate)}">${T.ago((today - puzzleDate) / 864e5)}</time>`
