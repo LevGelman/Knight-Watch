@@ -33,6 +33,10 @@ th{background:var(--ink);color:#fff;font-weight:600}
 .record{display:flex;flex-wrap:wrap;gap:.25rem .65rem;font-size:.85rem;font-weight:600}
 .record-win{color:#167044}.record-loss{color:#b42331}.record-draw{color:#59616b}
 .pz{margin-top:12px;padding:8px;background:var(--yel);border:2px dashed var(--ink);font-weight:600}
+.pz-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:27rem;margin:4px 0 0;padding:0;list-style:none;font-size:.8rem;text-align:center}
+.pz-week li{display:grid;justify-items:center;gap:2px}
+.pz-dot{width:.7rem;height:.7rem;border-radius:50%;background:#a51c2e}
+.pz-dot.done{background:#08643a}
 svg{display:block;width:100%;height:34px}
 @media(prefers-reduced-motion:no-preference){h1{animation:wob 1.2s ease-out 1}}
 @keyframes wob{from{transform:rotate(4deg) scale(.9)}}
@@ -52,15 +56,15 @@ const MODES = ["rapid","blitz","bullet","daily"];
 const I18N = {
  en:{title:"Knight Watch",sub:"Daily chess.com surveillance. For science.",board:"Dashboard",player:"Player",last:"Last game",verdict:"Verdict",
   modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"Today":d+"d ago",wait:"Collecting data (need 2+ days)…",
-  pzMoved:"Puzzle Rush record change detected",pzNever:"No Puzzle Rush record changes recorded",rush:"Puzzle Rush best",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow.",
+  puzzle:"Puzzle activity",puzzleDone:"Puzzle recorded",puzzleNone:"No puzzle recorded",puzzleEmpty:"No puzzle data",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow.",
   roast:["🔥 On fire","🙂 Still alive","😴 Resting?","💀 Is the board unplugged?","🪦 Rest in pieces"]},
  he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",last:"משחק אחרון",verdict:"פסק דין",
   modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט",daily:"יומי"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
-  pzMoved:"זוהה שינוי בשיא Puzzle Rush",pzNever:"לא נרשמו שינויים בשיא Puzzle Rush",rush:"שיא Puzzle Rush",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
+  puzzle:"פעילות בחידות",puzzleDone:"נרשמה חידה",puzzleNone:"לא נרשמה חידה",puzzleEmpty:"אין נתוני חידות",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
   roast:["🔥 בוער","🙂 עדיין חי","😴 נח?","💀 הלוח מנותק?","🪦 יהי זכרו ברוך"]},
  ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com. Во имя науки.",board:"Таблица игроков",player:"Игрок",last:"Последняя партия",verdict:"Вердикт",
   modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"Сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
-  pzMoved:"Обнаружено изменение рекорда Puzzle Rush",pzNever:"Изменений рекорда Puzzle Rush не зафиксировано",rush:"Рекорд Puzzle Rush",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow.",
+  puzzle:"Активность в задачах",puzzleDone:"Есть запись о задаче",puzzleNone:"Нет записей о задачах",puzzleEmpty:"Нет данных о задачах",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow.",
   roast:["🔥 В огне","🙂 Жив ещё","😴 Отдыхает?","💀 Доска отключена?","🪦 Покойся с миром"]}
 };
 let lang = "en";
@@ -73,13 +77,8 @@ function info(u) {
   const dates = MODES.map(m => cur.modes[m]?.d).filter(Boolean).map(x => x * 1000);
   if (u.profile.last_online) dates.push(u.profile.last_online * 1000);
   const lastTs = dates.length ? Math.max(...dates) : null;
-  let pz = null;
-  for (let i = h.length - 1; i > 0; i--) {
-    const a = h[i], b = h[i - 1];
-    if (a.rush !== b.rush) { pz = Date.parse(a.t); break; }
-  }
   const d = lastTs ? days(lastTs) : 999;
-  return {u, cur, lastTs, d, pz, tier: d <= 1 ? 0 : d <= 3 ? 1 : d <= 7 ? 2 : d <= 14 ? 3 : 4};
+  return {u, cur, lastTs, d, tier: d <= 1 ? 0 : d <= 3 ? 1 : d <= 7 ? 2 : d <= 14 ? 3 : 4};
 }
 function spark(vals, T) {
   const v = vals.filter(x => x != null);
@@ -88,7 +87,17 @@ function spark(vals, T) {
   const pts = v.map((x, i) => `${(i / (v.length - 1) * 200).toFixed(1)},${(30 - (x - lo) / r * 26).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#ff3e8a" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
 }
-function card(x, T) {
+function puzzleActivity(puzzleDates, T, formatDate) {
+  if (!Object.keys(puzzleDates).length) return `<div class="muted">${T.puzzleEmpty}</div>`;
+  const entries = D.puzzleWeek.map(date => {
+    const done = puzzleDates[date] > 0;
+    const status = done ? T.puzzleDone : T.puzzleNone;
+    return `<li title="${status}"><time datetime="${date}">${formatDate.format(new Date(date))}</time>
+      <span class="pz-dot${done ? " done" : ""}" role="img" aria-label="${status}"></span></li>`;
+  }).join("");
+  return `<ul class="pz-week" role="list">${entries}</ul>`;
+}
+function card(x, T, formatDate) {
   const {u, cur} = x, p = u.profile;
   const mcards = MODES.filter(m => cur.modes[m]).map(m => {
     const c = cur.modes[m], t = (c.w || 0) + (c.l || 0) + (c.dr || 0) || 1;
@@ -102,11 +111,10 @@ function card(x, T) {
       </div>
       <div class="muted">${c.d ? T.ago(days(c.d * 1000)) : "–"}</div></div>`;
   }).join("");
-  const pz = x.pz ? `${T.pzMoved}: ${T.ago(days(x.pz))}` : T.pzNever;
   return `<section class="card"><div class="who">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ""}
     <div><b>${esc(p.username)}</b><small>${esc(u.tagline || p.name || "")}</small></div></div>
     <div class="grid">${mcards}</div>
-    <div class="pz">🧩 ${pz}<br><span class="muted">${T.rush}: ${cur.rush ?? "–"}</span></div></section>`;
+    <div class="pz">🧩 ${T.puzzle}${puzzleActivity(u.puzzleDates, T, formatDate)}</div></section>`;
 }
 function render() {
   const T = I18N[lang];
@@ -117,10 +125,11 @@ function render() {
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === lang));
   const xs = D.users.filter(u => u.history.length).map(info).sort((a, b) => a.d - b.d);
   if (!xs.length) { app.innerHTML = `<p>${T.empty}</p>`; return; }
+  const formatDate = new Intl.DateTimeFormat(lang, {month: "numeric", day: "numeric", timeZone: "UTC"});
   const rows = xs.map(x => `<tr><td><b>${esc(x.u.profile.username)}</b></td><td>${x.lastTs ? T.ago(x.d) : "–"}</td>
     ${MODES.map(m => `<td>${x.cur.modes[m]?.r ?? "–"}</td>`).join("")}<td class="verdict">${T.roast[x.tier]}</td></tr>`).join("");
   app.innerHTML = `<h2>${T.board}</h2><div class="wrap"><table><thead><tr><th>${T.player}</th><th>${T.last}</th>
-    ${MODES.map(m => `<th>${T.modes[m]}</th>`).join("")}<th>${T.verdict}</th></tr></thead><tbody>${rows}</tbody></table></div>${xs.map(x => card(x, T)).join("")}`;
+    ${MODES.map(m => `<th>${T.modes[m]}</th>`).join("")}<th>${T.verdict}</th></tr></thead><tbody>${rows}</tbody></table></div>${xs.map(x => card(x, T, formatDate)).join("")}`;
 }
 document.querySelector(".lang").addEventListener("click", e => {
   const l = e.target.dataset.l; if (!l) return;

@@ -1,6 +1,6 @@
 """Fetch Chess.com public stats for every user in users.json and append a snapshot."""
+import argparse
 import json, time, pathlib, datetime as dt, requests
-import puzzles      
 # Chess.com asks for a descriptive User-Agent. EDIT THIS.
 UA = {"User-Agent": "knight-watch-bot (github.com/LevGelman/knight-watch; contact: lev.gelman@gmail.com)"}
 API = "https://api.chess.com/pub/player/"
@@ -24,7 +24,10 @@ def mode(s, k):
             "w": rec.get("win"), "l": rec.get("loss"), "dr": rec.get("draw")}
 
 
-def main():
+def main(skip_puzzles=False):
+    if not skip_puzzles:
+        import puzzles
+
     cfg = json.loads(pathlib.Path("users.json").read_text("utf-8"))
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     for u in cfg["users"]:
@@ -44,10 +47,13 @@ def main():
             "rush": s.get("puzzle_rush", {}).get("best", {}).get("score"),
         })
         f.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
-        puzzle_dates = puzzles._get_puzzle_info(name)
-        print(*puzzle_dates, sep="\n")
-        output_path = puzzles._save_puzzle_data(name, puzzle_dates)
-        print(f"Saved puzzle data to {output_path}")
+        if not skip_puzzles:
+            puzzle_dates = puzzles._get_puzzle_info(name)
+            print(*puzzle_dates, sep="\n")
+            output_path = puzzles._save_puzzle_data(name, puzzle_dates)
+            print(f"Saved puzzle data to {output_path}")
         time.sleep(0.5)
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-puzzles", action="store_true", help="Use existing puzzle data files.")
+    main(skip_puzzles=parser.parse_args().skip_puzzles)
