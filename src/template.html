@@ -127,7 +127,9 @@ function render() {
   const formatDate = new Intl.DateTimeFormat(lang, {month: "numeric", day: "numeric", timeZone: "UTC"});
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const rows = xs.map(x => {
+  const byName = [...xs].sort((a, b) =>
+    a.u.profile.username.toLowerCase().localeCompare(b.u.profile.username.toLowerCase()) || sourceName(a.u).localeCompare(sourceName(b.u)));
+  const rows = byName.map(x => {
     const puzzleDate = x.lastPuzzle ? new Date(x.lastPuzzle) : null;
     const puzzle = puzzleDate
       ? `<time datetime="${x.lastPuzzle}" title="${formatDate.format(puzzleDate)}">${T.ago((today - puzzleDate) / 864e5)}</time>`
