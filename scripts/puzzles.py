@@ -32,13 +32,18 @@ def _extract_unique_dates(row_texts):
     ]
 
 
-def _save_puzzle_data(username, puzzle_dates):
+def _save_puzzle_data(username, puzzle_dates, data_directory=None):
+    """puzzle_dates: date objects or "Nov 28, 2026" style strings."""
     today = date.today()
     dates_with_puzzles = {
-        datetime.strptime(date_text, "%b %d, %Y").date()
-        for date_text in puzzle_dates
+        datetime.strptime(puzzle_date, "%b %d, %Y").date()
+        if isinstance(puzzle_date, str)
+        else puzzle_date
+        for puzzle_date in puzzle_dates
     }
-    data_directory = Path(__file__).resolve().parent.parent / "data"
+    if data_directory is None:
+        data_directory = Path(__file__).resolve().parent.parent / "data"
+    data_directory = Path(data_directory)
     data_directory.mkdir(parents=True, exist_ok=True)
     output_path = _find_puzzle_file(data_directory, username)
     previous_status = _load_previous_status(output_path)

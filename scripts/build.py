@@ -4,15 +4,20 @@ from datetime import date, timedelta
 
 cfg = json.loads(pathlib.Path("users.json").read_text("utf-8"))
 data = pathlib.Path("data")
-# Prefer the lowercase filename if both casings exist.
-puzzle_files = {f.name.lower(): f for f in sorted(data.glob("*_puzzle.json"))}
+# One entry per (user, source): the same username on both sites gives two entries.
+SOURCES = {"chess.com": data, "lichess": data / "lichess"}
 users = []
 for u in cfg["users"]:
     username = u["username"].lower()
-    f = data / f"{username}.json"
-    if f.exists():
+    for source, directory in SOURCES.items():
+        f = directory / f"{username}.json"
+        if not f.exists():
+            continue
         d = json.loads(f.read_text("utf-8"))
+        d["source"] = source
         d["tagline"] = u.get("tagline", "")
+        # Prefer the lowercase filename if both casings exist.
+        puzzle_files = {p.name.lower(): p for p in sorted(directory.glob("*_puzzle.json"))}
         puzzle_file = puzzle_files.get(f"{username}_puzzle.json")
         d["puzzleDates"] = json.loads(puzzle_file.read_text("utf-8"))["dates"] if puzzle_file else {}
         users.append(d)

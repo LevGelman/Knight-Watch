@@ -3,26 +3,46 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
-permissions: { contents: write, pages: write, id-token: write }
+permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - run: python scripts/fetch.py
+      - run: python scripts/build.py
       - name: Commit data
+        id: snapshot
         run: |
+          git add -- data
+          if git diff --cached --quiet; then
+            exit 0
+          fi
           git config user.name "chess-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data
-          git diff --cached --quiet || git commit -m "data: $(date -u +%F)"
-          git push
-      - run: python scripts/build.py
+          git commit -m "data: $(date -u +%F)"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Authenticate snapshot writer
+        id: snapshot-token
+        if: steps.snapshot.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.SNAPSHOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SNAPSHOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Push data to main
+        if: steps.snapshot.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.snapshot-token.outputs.token }}
+        run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

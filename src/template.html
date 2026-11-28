@@ -19,7 +19,8 @@ h2{font-weight:900;margin:28px 0 10px;font-size:1.5rem}
 table{border-collapse:collapse;width:100%;min-width:620px}
 th,td{padding:8px 10px;text-align:start;border-bottom:2px solid #ddd}
 th{background:var(--ink);color:#fff;font-weight:600}
-.verdict{font-weight:600}
+.src{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;margin-inline-start:8px;padding:0 6px;border:2px solid var(--ink);background:var(--yel);font-size:.75rem;font-weight:600;vertical-align:middle}
 .card{background:var(--card);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:14px;margin:18px 0}
 .who{display:flex;gap:12px;align-items:center}
 .who img{width:56px;height:56px;border:3px solid var(--ink);object-fit:cover;background:#ccc}
@@ -53,19 +54,18 @@ svg{display:block;width:100%;height:34px}
 <script>
 const D = /*DATA*/null;
 const MODES = ["rapid","blitz","bullet","daily"];
+const SOURCES = {"chess.com":"Chess.com","lichess":"Lichess"};
+const sourceName = u => SOURCES[u.source] || SOURCES["chess.com"];
 const I18N = {
- en:{title:"Knight Watch",sub:"Daily chess.com surveillance. For science.",board:"Dashboard",player:"Player",lastGame:"Last game",lastPuzzle:"Last puzzle",verdict:"Verdict",
+ en:{title:"Knight Watch",sub:"Daily chess.com & lichess surveillance. For science.",board:"Dashboard",player:"Player",lastGame:"Last game",lastPuzzle:"Last puzzle",source:"Source",
   modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"Today":d+"d ago",wait:"Collecting data (need 2+ days)…",
-  puzzle:"Puzzle activity",puzzleDone:"Puzzle recorded",puzzleNone:"No puzzle recorded",puzzleEmpty:"No puzzle data",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow.",
-  roast:["🔥 On fire","🙂 Still alive","😴 Resting?","💀 Is the board unplugged?","🪦 Rest in pieces"]},
- he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",lastGame:"משחק אחרון",lastPuzzle:"חידה אחרונה",verdict:"פסק דין",
+  puzzle:"Puzzle activity",puzzleDone:"Puzzle recorded",puzzleNone:"No puzzle recorded",puzzleEmpty:"No puzzle data",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow."},
+ he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com ו-lichess. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",lastGame:"משחק אחרון",lastPuzzle:"חידה אחרונה",source:"מקור",
   modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט",daily:"יומי"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
-  puzzle:"פעילות בחידות",puzzleDone:"נרשמה חידה",puzzleNone:"לא נרשמה חידה",puzzleEmpty:"אין נתוני חידות",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
-  roast:["🔥 בוער","🙂 עדיין חי","😴 נח?","💀 הלוח מנותק?","🪦 יהי זכרו ברוך"]},
- ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com. Во имя науки.",board:"Таблица игроков",player:"Игрок",lastGame:"Последняя партия",lastPuzzle:"Последняя задача",verdict:"Вердикт",
+  puzzle:"פעילות בחידות",puzzleDone:"נרשמה חידה",puzzleNone:"לא נרשמה חידה",puzzleEmpty:"אין נתוני חידות",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow."},
+ ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com и lichess. Во имя науки.",board:"Таблица игроков",player:"Игрок",lastGame:"Последняя партия",lastPuzzle:"Последняя задача",source:"Источник",
   modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"Сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
-  puzzle:"Активность в задачах",puzzleDone:"Есть запись о задаче",puzzleNone:"Нет записей о задачах",puzzleEmpty:"Нет данных о задачах",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow.",
-  roast:["🔥 В огне","🙂 Жив ещё","😴 Отдыхает?","💀 Доска отключена?","🪦 Покойся с миром"]}
+  puzzle:"Активность в задачах",puzzleDone:"Есть запись о задаче",puzzleNone:"Нет записей о задачах",puzzleEmpty:"Нет данных о задачах",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow."}
 };
 let lang = "en";
 try { lang = localStorage.getItem("lang") || ({he:"he",ru:"ru"})[navigator.language.slice(0,2)] || "en"; } catch(e) {}
@@ -77,7 +77,7 @@ function info(u) {
   const lastGame = Math.max(...MODES.map(m => cur.modes[m]?.d ?? 0)) * 1000;
   const gameAge = lastGame ? days(lastGame) : Infinity;
   const lastPuzzle = Object.keys(u.puzzleDates).filter(date => u.puzzleDates[date] > 0).sort().at(-1);
-  return {u, cur, lastGame, gameAge, lastPuzzle, tier: gameAge <= 1 ? 0 : gameAge <= 3 ? 1 : gameAge <= 7 ? 2 : gameAge <= 14 ? 3 : 4};
+  return {u, cur, lastGame, gameAge, lastPuzzle};
 }
 function spark(vals, T) {
   const v = vals.filter(x => x != null);
@@ -111,7 +111,7 @@ function card(x, T, formatDate) {
       <div class="muted">${c.d ? T.ago(days(c.d * 1000)) : "–"}</div></div>`;
   }).join("");
   return `<section class="card"><div class="who">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ""}
-    <div><b>${esc(p.username)}</b><small>${esc(u.tagline || p.name || "")}</small></div></div>
+    <div><b>${esc(p.username)}</b><span class="tag">${sourceName(u)}</span><small>${esc(u.tagline || p.name || "")}</small></div></div>
     <div class="grid">${mcards}</div>
     <div class="pz">🧩 ${T.puzzle}${puzzleActivity(u.puzzleDates, T, formatDate)}</div></section>`;
 }
@@ -133,10 +133,10 @@ function render() {
       ? `<time datetime="${x.lastPuzzle}" title="${formatDate.format(puzzleDate)}">${T.ago((today - puzzleDate) / 864e5)}</time>`
       : "–";
     return `<tr><td><b>${esc(x.u.profile.username)}</b></td><td>${x.lastGame ? T.ago(x.gameAge) : "–"}</td><td>${puzzle}</td>
-      ${MODES.map(m => `<td>${x.cur.modes[m]?.r ?? "–"}</td>`).join("")}<td class="verdict">${T.roast[x.tier]}</td></tr>`;
+      ${MODES.map(m => `<td>${x.cur.modes[m]?.r ?? "–"}</td>`).join("")}<td class="src">${sourceName(x.u)}</td></tr>`;
   }).join("");
   app.innerHTML = `<h2>${T.board}</h2><div class="wrap"><table><thead><tr><th>${T.player}</th><th>${T.lastGame}</th><th>${T.lastPuzzle}</th>
-    ${MODES.map(m => `<th>${T.modes[m]}</th>`).join("")}<th>${T.verdict}</th></tr></thead><tbody>${rows}</tbody></table></div>${xs.map(x => card(x, T, formatDate)).join("")}`;
+    ${MODES.map(m => `<th>${T.modes[m]}</th>`).join("")}<th>${T.source}</th></tr></thead><tbody>${rows}</tbody></table></div>${xs.map(x => card(x, T, formatDate)).join("")}`;
 }
 document.querySelector(".lang").addEventListener("click", e => {
   const l = e.target.dataset.l; if (!l) return;
