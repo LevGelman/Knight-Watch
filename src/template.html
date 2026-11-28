@@ -30,6 +30,8 @@ th{background:var(--ink);color:#fff;font-weight:600}
 .bar{display:flex;height:10px;border:2px solid var(--ink);margin:4px 0}
 .bar i{display:block}.w{background:var(--mint)}.d{background:#bbb}.l{background:var(--pink)}
 .muted{opacity:.65;font-size:.85rem}
+.record{display:flex;flex-wrap:wrap;gap:.25rem .65rem;font-size:.85rem;font-weight:600}
+.record-win{color:#167044}.record-loss{color:#b42331}.record-draw{color:#59616b}
 .pz{margin-top:12px;padding:8px;background:var(--yel);border:2px dashed var(--ink);font-weight:600}
 svg{display:block;width:100%;height:34px}
 @media(prefers-reduced-motion:no-preference){h1{animation:wob 1.2s ease-out 1}}
@@ -49,16 +51,16 @@ const D = /*DATA*/null;
 const MODES = ["rapid","blitz","bullet","daily"];
 const I18N = {
  en:{title:"Knight Watch",sub:"Daily chess.com surveillance. For science.",board:"Dashboard",player:"Player",last:"Last game",verdict:"Verdict",
-  modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"today":d+"d ago",wait:"Collecting data (need 2+ days)…",
-  pzMoved:"Puzzle record change detected",pzNever:"No puzzle record changes recorded",tac:"Tactics peak",rush:"Puzzle Rush best",rec:"W / D / L",empty:"No data yet. Run the workflow.",
+  modes:{rapid:"Rapid",blitz:"Blitz",bullet:"Bullet",daily:"Daily"},ago:d=>d<1?"Today":d+"d ago",wait:"Collecting data (need 2+ days)…",
+  pzMoved:"Puzzle Rush record change detected",pzNever:"No Puzzle Rush record changes recorded",rush:"Puzzle Rush best",win:"Wins",draw:"Draws",loss:"Losses",empty:"No data yet. Run the workflow.",
   roast:["🔥 On fire","🙂 Still alive","😴 Resting?","💀 Is the board unplugged?","🪦 Rest in pieces"]},
  he:{title:"משמר הפרש",sub:"מעקב יומי אחרי chess.com. למטרות מדעיות.",board:"טבלת שחקנים  ",player:"שחקן",last:"משחק אחרון",verdict:"פסק דין",
   modes:{rapid:"רפיד",blitz:"בליץ",bullet:"בולט",daily:"יומי"},ago:d=>d<1?"היום":"לפני "+d+" ימים",wait:"אוספים נתונים (צריך 2+ ימים)…",
-  pzMoved:"זוהה שינוי בשיאי החידות",pzNever:"לא נרשמו שינויים בשיאי החידות",tac:"שיא טקטיקה",rush:"שיא Puzzle Rush",rec:"נ / ת / ה",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
+  pzMoved:"זוהה שינוי בשיא Puzzle Rush",pzNever:"לא נרשמו שינויים בשיא Puzzle Rush",rush:"שיא Puzzle Rush",win:"ניצחונות",draw:"תיקו",loss:"הפסדים",empty:"אין נתונים עדיין. הריצו את ה-workflow.",
   roast:["🔥 בוער","🙂 עדיין חי","😴 נח?","💀 הלוח מנותק?","🪦 יהי זכרו ברוך"]},
  ru:{title:"Дозор Коня",sub:"Ежедневная слежка за chess.com. Во имя науки.",board:"Таблица игроков",player:"Игрок",last:"Последняя партия",verdict:"Вердикт",
-  modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
-  pzMoved:"Обнаружено изменение рекордов в задачах",pzNever:"Изменений рекордов в задачах не зафиксировано",tac:"Пик тактики",rush:"Рекорд Puzzle Rush",rec:"П / Н / П",empty:"Данных пока нет. Запустите workflow.",
+  modes:{rapid:"Рапид",blitz:"Блиц",bullet:"Пуля",daily:"По переписке"},ago:d=>d<1?"Сегодня":d+" дн. назад",wait:"Собираем данные (нужно 2+ дня)…",
+  pzMoved:"Обнаружено изменение рекорда Puzzle Rush",pzNever:"Изменений рекорда Puzzle Rush не зафиксировано",rush:"Рекорд Puzzle Rush",win:"Победы",draw:"Ничьи",loss:"Поражения",empty:"Данных пока нет. Запустите workflow.",
   roast:["🔥 В огне","🙂 Жив ещё","😴 Отдыхает?","💀 Доска отключена?","🪦 Покойся с миром"]}
 };
 let lang = "en";
@@ -74,7 +76,7 @@ function info(u) {
   let pz = null;
   for (let i = h.length - 1; i > 0; i--) {
     const a = h[i], b = h[i - 1];
-    if (a.tactics.hi !== b.tactics.hi || a.tactics.lo !== b.tactics.lo || a.rush !== b.rush) { pz = Date.parse(a.t); break; }
+    if (a.rush !== b.rush) { pz = Date.parse(a.t); break; }
   }
   const d = lastTs ? days(lastTs) : 999;
   return {u, cur, lastTs, d, pz, tier: d <= 1 ? 0 : d <= 3 ? 1 : d <= 7 ? 2 : d <= 14 ? 3 : 4};
@@ -92,14 +94,19 @@ function card(x, T) {
     const c = cur.modes[m], t = (c.w || 0) + (c.l || 0) + (c.dr || 0) || 1;
     return `<div class="m"><div class="n">${T.modes[m]}</div><div class="r">${c.r ?? "–"}</div>
       ${spark(u.history.map(s => s.modes[m]?.r), T)}
-      <div class="bar" title="${T.rec}"><i class="w" style="width:${(c.w||0)/t*100}%"></i><i class="d" style="width:${(c.dr||0)/t*100}%"></i><i class="l" style="width:${(c.l||0)/t*100}%"></i></div>
-      <div class="muted">${T.rec}: ${c.w ?? 0} / ${c.dr ?? 0} / ${c.l ?? 0} · ${c.d ? T.ago(days(c.d * 1000)) : "–"}</div></div>`;
+      <div class="bar" aria-hidden="true"><i class="w" style="width:${(c.w||0)/t*100}%"></i><i class="d" style="width:${(c.dr||0)/t*100}%"></i><i class="l" style="width:${(c.l||0)/t*100}%"></i></div>
+      <div class="record" role="img" aria-label="${T.win}: ${c.w ?? 0}, ${T.loss}: ${c.l ?? 0}, ${T.draw}: ${c.dr ?? 0}">
+        <span class="record-win" dir="ltr" title="${T.win}">+ ${c.w ?? 0}</span>
+        <span class="record-loss" dir="ltr" title="${T.loss}">− ${c.l ?? 0}</span>
+        <span class="record-draw" dir="ltr" title="${T.draw}">= ${c.dr ?? 0}</span>
+      </div>
+      <div class="muted">${c.d ? T.ago(days(c.d * 1000)) : "–"}</div></div>`;
   }).join("");
   const pz = x.pz ? `${T.pzMoved}: ${T.ago(days(x.pz))}` : T.pzNever;
   return `<section class="card"><div class="who">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ""}
     <div><b>${esc(p.username)}</b><small>${esc(u.tagline || p.name || "")}</small></div></div>
     <div class="grid">${mcards}</div>
-    <div class="pz">🧩 ${pz}<br><span class="muted">${T.tac}: ${cur.tactics.hi ?? "–"} · ${T.rush}: ${cur.rush ?? "–"}</span></div></section>`;
+    <div class="pz">🧩 ${pz}<br><span class="muted">${T.rush}: ${cur.rush ?? "–"}</span></div></section>`;
 }
 function render() {
   const T = I18N[lang];

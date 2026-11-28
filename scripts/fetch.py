@@ -38,11 +38,9 @@ def main():
         doc = json.loads(f.read_text("utf-8")) if f.exists() else {"history": []}
         doc["profile"] = {k: p.get(k) for k in ("avatar", "name", "title", "followers", "last_online")}
         doc["profile"]["username"] = p.get("username", name)
-        tac = s.get("tactics", {})
         doc["history"].append({
             "t": now,
             "modes": {k: mode(s, "chess_" + k) for k in ("rapid", "blitz", "bullet", "daily")},
-            "tactics": {"hi": tac.get("highest", {}).get("rating"), "lo": tac.get("lowest", {}).get("rating")},
             "rush": s.get("puzzle_rush", {}).get("best", {}).get("score"),
         })
         f.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
